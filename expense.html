@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Expense Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* style.css - Pastel theme for Expense Tracker */
+    :root{
+      --bg: #FFF3E7;
+      --card: #FFE9D6;
+      --accent: #B68973;
+      --accent-dark: #A57558;
+      --muted: #6A4F4B;
+      --table-head: #D8BCA8;
+      --white: #ffffff;
+    }
+
+    *{box-sizing:border-box;font-family:"Poppins",sans-serif}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--muted);
+      -webkit-font-smoothing:antialiased;
+      text-align:center;
+    }
+
+    /* small centered card used on login/limit */
+    .card {
+      width:420px;
+      max-width:94%;
+      margin:48px auto;
+      padding:28px;
+      background:var(--card);
+      border-radius:14px;
+      box-shadow:0 8px 24px rgba(166,121,85,0.08);
+      text-align:center;
+    }
+
+    /* dashboard container */
+    .container{
+      width:900px;
+      max-width:96%;
+      margin:36px auto;
+      padding:22px;
+      background:#FFF7EE;
+      border-radius:16px;
+      box-shadow:0 10px 30px rgba(166,121,85,0.08);
+      text-align:left;
+    }
+
+    /* headings */
+    h1,h2,h3{margin:0 0 12px 0;color:var(--muted)}
+    .subtitle{color:#6f4f49;margin-bottom:14px;font-size:14px}
+
+    /* inputs */
+    input[type="text"], input[type="password"], input[type="number"], input[type="date"], select, textarea{
+      width:100%;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid #E8D1C3;
+      background:#FFF7F0;
+      font-size:15px;
+      margin:8px 0;
+      outline:none;
+    }
+    input:focus, select:focus { border-color:var(--accent) }
+
+    /* password container with eye button */
+    .password-container {
+      position: relative;
+      width: 100%;
+    }
+    .password-container input {
+      padding-right: 40px;
+    }
+    .toggle-password {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 0;
+      width: 24px;
+      height: 24px;
+    }
+
+    /* small layout helpers */
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .row .col{flex:1;min-width:140px}
+
+    /* buttons */
+    button{
+      background:var(--accent);
+      color:var(--white);
+      padding:10px 16px;
+      border-radius:12px;
+      border:none;
+      cursor:pointer;
+      font-weight:600;
+    }
+    button.secondary{background:transparent;color:var(--muted);border:1px solid rgba(0,0,0,0.06)}
+    button.small{font-size:12px;padding:6px 10px}
+
+    /* profile */
+    .profile{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .avatar{width:40px;height:40px;border-radius:50%;background:var(--accent-dark);color:white;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+    /* limit badge */
+    .limit-box{display:inline-block;padding:8px 12px;border-radius:10px;background:#F9DCC4;font-weight:700;margin:10px 0;color:var(--muted)}
+
+    /* tables */
+    .table-box{overflow:auto;margin-top:14px}
+    table{width:100%;border-collapse:collapse;background:var(--white);border-radius:8px;overflow:hidden}
+    thead th{background:var(--table-head);padding:12px;text-align:center;color:var(--muted)}
+    tbody td{padding:10px;border-top:1px solid #f0e0d8;text-align:center}
+
+    /* total text */
+    .total-box{font-weight:700;margin-top:12px;color:#5C4033}
+
+    /* graph card */
+    .chart-card{width:900px;max-width:96%;margin:30px auto;padding:18px;border-radius:14px;background:var(--card);box-shadow:0 8px 20px rgba(166,121,85,0.06)}
+
+    /* page navigation */
+    .page { display: none; }
+    .active { display: block; }
+
+    /* modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: var(--card);
+      padding: 24px;
+      border-radius: 14px;
+      width: 400px;
+      max-width: 90%;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    /* chart filters */
+    .chart-filters {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* responsive */
+    @media (max-width:860px){
+      .container, .chart-card { padding:16px }
+      .row{flex-direction:column}
+      .card{width:92%}
+      thead th, tbody td { font-size:14px }
+      .chart-filters { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Login Page -->
+  <div id="loginPage" class="page active">
+    <div class="card">
+      <h2>Expense Tracker</h2>
+      <p class="subtitle">Login to continue</p>
+
+      <input id="username" type="text" placeholder="Username">
+      
+      <div class="password-container">
+        <input id="password" type="password" placeholder="Password">
+        <button type="button" class="toggle-password" onclick="togglePassword()"></button>
+      </div>
+      
+      <div id="loginError" style="color:#a75e4f;font-size:13px;margin-top:6px"></div>
+
+      <div style="margin-top:12px">
+        <button onclick="loginUser()">Login</button>
+      </div>
+
+      <p style="font-size:13px;color:#7a5c55;margin-top:10px">
+        Demo: Username and Password must include uppercase, number & special character (8-13 chars)
+      </p>
+    </div>
+  </div>
+
+  <!-- Limit Page -->
+  <div id="limitPage" class="page">
+    <div class="card">
+      <h2>Set Monthly Limit</h2>
+      <p class="subtitle">Hello <span id="limitUser"></span>, enter your monthly limit</p>
+
+      <input id="limitInput" type="number" placeholder="Enter monthly limit">
+
+      <div style="margin-top:12px">
+        <button onclick="saveLimit()">Continue to Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Page -->
+  <div id="dashboardPage" class="page">
+    <div class="container">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="profile">
+          <div id="avatar" class="avatar">U</div>
+          <div>
+            <div id="dashUser" style="font-weight:700">Hello</div>
+            <div style="font-size:13px;color:#7a5c55">Welcome to your dashboard</div>
+          </div>
+        </div>
+
+        <div>
+          <span class="limit-box">Monthly Limit: <span id="showLimit">0</span></span>
+          <button class="small" onclick="changeLimit()">Change</button>
+        </div>
+      </div>
+
+      <!-- Inputs -->
+      <div class="row" style="margin-top:14px">
+        <div class="col"><input id="amount" type="text" placeholder="Amount (e.g. 50+20)"></div>
+        <div class="col">
+          <select id="category">
+            <option>Food</option><option>Travel</option><option>Shopping</option><option>Bills</option><option>Other</option>
+          </select>
+        </div>
+        <div class="col"><input id="date" type="date"></div>
+        <div class="col">
+          <select id="currency"><option>₹</option><option>$</option><option>€</option></select>
+        </div>
+        <div class="col"><input id="description" type="text" placeholder="Description (optional)"></div>
+      </div>
+
+      <div style="margin-top:12px">
+        <button onclick="addExpense()">Add Expense</button>
+        <button class="secondary" onclick="showPage('graphPage')">View Graphs</button>
+        <button class="secondary" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- Daily table -->
+      <h3 style="margin-top:18px">Daily Expenses</h3>
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Category</th><th>Expression</th><th>Total</th><th>Description</th></tr>
+          </thead>
+          <tbody id="expenseTable"></tbody>
+        </table>
+      </div>
+
+      <div class="total-box">Monthly Total: <span id="monthTotal">0</span></div>
+
+      <!-- Category summary -->
+      <h3 style="margin-top:18px">Category-wise Summary</h3>
+      <div class="table-box">
+        <table>
+          <thead><tr><th>Category</th><th>Total Amount</th></tr></thead>
+          <tbody id="categoryTable"></tbody>
+        </table>
+      </div>
+
+      <!-- Monthly summary -->
+      <h3 style="margin-top:18px">Monthly Summary</h3>
+      <div class="table-box">
+        <table>
+          <thead><tr><th>Month</th><th>Total Amount</th><th>Status</th></tr></thead>
+          <tbody id="monthTable"></tbody>
+        </table>
+      </div>
+
+      <!-- Smart Suggestions -->
+      <h3>Smart Suggestions</h3>
+      <div id="suggestionBox" 
+           style="background:#FFE9D6; padding:12px; border-radius:10px; margin-top:10px; color:#6A4F4B;">
+        No suggestions yet. Stay within your limit 😊
+      </div>
+    </div>
+  </div>
+
+  <!-- Graph Page -->
+  <div id="graphPage" class="page">
+    <div class="chart-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>Expense Charts</h2>
+        <div style="font-weight:700" id="graphUser"></div>
+      </div>
+
+      <div class="chart-filters">
+        <div>
+          <label for="chartView">Chart Type:</label>
+          <select id="chartView" onchange="renderCharts()">
+            <option value="daily">Daily (current month)</option>
+            <option value="monthly">Monthly (this year)</option>
+            <option value="category">Category Breakdown</option>
+          </select>
+        </div>
+        
+        <div id="monthFilterContainer" style="display:none">
+          <label for="monthFilter">Select Month:</label>
+          <select id="monthFilter" onchange="renderCharts()">
+            <option value="all">All Months</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <canvas id="theChart" style="max-height:420px"></canvas>
+      </div>
+
+      <div style="text-align:center;margin-top:14px">
+        <button class="secondary" onclick="showPage('dashboardPage')">Back to Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Month Change Modal -->
+  <div id="monthChangeModal" class="modal">
+    <div class="modal-content">
+      <h3>New Month Detected</h3>
+      <p>You're adding an expense for a different month (<span id="newMonthName"></span>).</p>
+      <p>Would you like to set a new monthly limit for this month?</p>
+      <div class="modal-buttons">
+        <button onclick="setNewLimit()">Set New Limit</button>
+        <button class="secondary" onclick="useOldLimit()">Use Previous Limit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Limit Modal -->
+  <div id="changeLimitModal" class="modal">
+    <div class="modal-content">
+      <h3>Change Monthly Limit</h3>
+      <p>Current limit: <span id="currentLimitDisplay">0</span></p>
+      <input id="newLimitInput" type="number" placeholder="Enter new monthly limit">
+      <div class="modal-buttons">
+        <button onclick="updateLimit()">Update Limit</button>
+        <button class="secondary" onclick="closeChangeLimitModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================
+          UNIVERSAL HELPERS
+    ===============================*/
+    
+    // Get current username
+    function getCurrentUser() {
+      return localStorage.getItem("trackerUser") || "default";
+    }
+    
+    // Create user-specific keys
+    function getUserKey(key) {
+      const user = getCurrentUser();
+      return `${user}_${key}`;
+    }
+    
+    // User-specific storage functions
+    function setObj(key, obj){ 
+      localStorage.setItem(getUserKey(key), JSON.stringify(obj)); 
+    }
+    
+    function getObj(key){ 
+      return JSON.parse(localStorage.getItem(getUserKey(key)) || "{}"); 
+    }
+    
+    function setArr(key, arr){ 
+      localStorage.setItem(getUserKey(key), JSON.stringify(arr)); 
+    }
+    
+    function getArr(key){ 
+      return JSON.parse(localStorage.getItem(getUserKey(key)) || "[]"); 
+    }
+
+    // Format date to dd/mm/yyyy
+    function formatDate(dateString) {
+      const date = new Date(dateString + 'T00:00');
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    // Get month name from date
+    function getMonthName(dateString) {
+      const date = new Date(dateString + 'T00:00');
+      return date.toLocaleString('default', { month: 'long', year: 'numeric' });
+    }
+
+    // Toggle password visibility
+    function togglePassword() {
+      const passwordInput = document.getElementById('password');
+      const toggleButton = document.querySelector('.toggle-password');
+      
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        toggleButton.textContent = '🙈';
+      } else {
+        passwordInput.type = 'password';
+        toggleButton.textContent = '👁️';
+      }
+    }
+
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById(pageId).classList.add('active');
+      
+      if (pageId === 'dashboardPage') {
+        loadDashboard();
+      } else if (pageId === 'graphPage') {
+        document.getElementById('graphUser').textContent = localStorage.getItem('trackerUser') || 'User';
+        populateMonthFilter();
+        renderCharts();
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('trackerUser');
+      showPage('loginPage');
+    }
+
+    /* ============================
+          LOGIN
+    ===============================*/
+    function loginUser(){
+      const u = document.getElementById("username").value.trim();
+      const p = document.getElementById("password").value.trim();
+
+      // Regex validation
+      const pattern = /^(?=.*[A-Z])(?=.*\d)(?=.*[@#$%^&+=!]).{8,13}$/;
+
+      if(!pattern.test(u)){
+        alert("❌ Username must include uppercase, number & special character.");
+        return;
+      }
+      if(!pattern.test(p)){
+        alert("❌ Password must include uppercase, number & special character.");
+        return;
+      }
+
+      localStorage.setItem("trackerUser", u);
+      showPage('limitPage');
+      document.getElementById('limitUser').textContent = u;
+    }
+
+    /* ============================
+          LIMIT SETTER
+    ===============================*/
+    function saveLimit(){
+      const val = Number(document.getElementById("limitInput").value);
+
+      if(!val || val < 1){
+        alert("Please enter a valid monthly limit.");
+        return;
+      }
+
+      // Store limit for current user
+      setObj("monthlyLimit", val);
+
+      // Assign current month key
+      const d = new Date();
+      const monthKey = `${d.toLocaleString("default",{month:"long"})} ${d.getFullYear()}`;
+
+      setObj("currentMonthKey", monthKey);
+
+      // Ensure history container exists
+      if(!getObj("monthlyTotals")){
+        setObj("monthlyTotals", {});
+      }
+
+      // Initialize monthly limits object
+      if(!getObj("monthlyLimits")) {
+        setObj("monthlyLimits", {});
+      }
+      
+      const monthlyLimits = getObj("monthlyLimits");
+      monthlyLimits[monthKey] = val;
+      setObj("monthlyLimits", monthlyLimits);
+
+      // Initialize monthly expenses storage
+      if(!getObj("monthlyExpenses")) {
+        setObj("monthlyExpenses", {});
+      }
+
+      showPage('dashboardPage');
+    }
+
+    /* ============================
+          LOAD DASHBOARD
+    ===============================*/
+    function loadDashboard(){
+      const user = localStorage.getItem("trackerUser") || "User";
+      document.getElementById("dashUser").textContent = user;
+      document.getElementById("avatar").textContent = user[0].toUpperCase();
+
+      // Show current month's limit
+      updateLimitDisplay();
+      populateFromStorage();
+      updateSuggestions();
+    }
+
+    // Update the limit display
+    function updateLimitDisplay() {
+      const currentMonthKey = getObj("currentMonthKey");
+      const monthlyLimits = getObj("monthlyLimits");
+      const currentLimit = monthlyLimits[currentMonthKey] || getObj("monthlyLimit") || 0;
+      document.getElementById("showLimit").textContent = currentLimit;
+    }
+
+    /* ============================
+          ADD EXPENSE (MAIN LOGIC)
+    ===============================*/
+    function addExpense(){
+      const expr = document.getElementById("amount").value.trim();
+      const category = document.getElementById("category").value;
+      const date = document.getElementById("date").value;
+      const currency = document.getElementById("currency").value;
+      const desc = document.getElementById("description").value.trim();
+
+      if(!expr || !date){
+        alert("Please enter amount and date.");
+        return;
+      }
+
+      // Calculate amount
+      let amount;
+      try{
+        amount = Number(eval(expr));
+        if(!isFinite(amount)) throw "Invalid";
+      }catch(e){
+        alert("Invalid amount expression.");
+        return;
+      }
+
+      /* -------------------------
+            CHECK MONTH CHANGE - FIXED!
+      --------------------------*/
+      const newMonthKey = getMonthName(date);
+      const currentMonthKey = getObj("currentMonthKey");
+
+      if(newMonthKey !== currentMonthKey){
+        const monthlyExpenses = getObj("monthlyExpenses");
+        const monthlyLimits = getObj("monthlyLimits");
+        
+        // Check if this is a RETURN to previous month (has existing data)
+        const hasExistingData = monthlyExpenses[newMonthKey] && monthlyExpenses[newMonthKey].length > 0;
+        const hasExistingLimit = monthlyLimits[newMonthKey] && monthlyLimits[newMonthKey] > 0;
+        
+        if (hasExistingData || hasExistingLimit) {
+          // This is a RETURN to previous month - just switch without asking for limit
+          setObj("currentMonthKey", newMonthKey);
+          saveExpense({ date, category, expression: expr, amount, currency, desc }, newMonthKey);
+        } else {
+          // This is a NEW month - ask about limit
+          document.getElementById('newMonthName').textContent = newMonthKey;
+          document.getElementById('monthChangeModal').style.display = 'flex';
+          // Store the expense data temporarily
+          localStorage.setItem('pendingExpense', JSON.stringify({
+            date, category, expression: expr, amount, currency, desc
+          }));
+        }
+        return;
+      }
+
+      // If same month, proceed to save expense
+      saveExpense({ date, category, expression: expr, amount, currency, desc }, newMonthKey);
+    }
+
+    function saveExpense(expenseData, monthKey) {
+      /* -------------------------
+            SAVE EXPENSE TO MONTHLY STORAGE
+      --------------------------*/
+      const monthlyExpenses = getObj("monthlyExpenses");
+      
+      // Initialize month if not exists
+      if (!monthlyExpenses[monthKey]) {
+        monthlyExpenses[monthKey] = [];
+      }
+      
+      // Add expense to the specific month
+      monthlyExpenses[monthKey].push(expenseData);
+      setObj("monthlyExpenses", monthlyExpenses);
+
+      /* -------------------------
+            UPDATE MONTH HISTORY
+      --------------------------*/
+      const monthlyTotals = getObj("monthlyTotals");
+      monthlyTotals[monthKey] = (monthlyTotals[monthKey] || 0) + expenseData.amount;
+      setObj("monthlyTotals", monthlyTotals);
+
+      populateFromStorage();
+      updateSuggestions();
+
+      /* -------------------------
+            LIMIT WARNING
+      --------------------------*/
+      const monthlyLimits = getObj("monthlyLimits");
+      const limit = monthlyLimits[monthKey] || getObj("monthlyLimit") || 0;
+      
+      // Get current month total for limit check
+      const currentMonthExpenses = monthlyExpenses[monthKey] || [];
+      const currentTotal = currentMonthExpenses.reduce((a,c)=>a+c.amount,0);
+
+      if(limit && currentTotal >= limit){
+        alert("❌ Limit exceeded! Try reducing food, travel or shopping expenses.");
+      } else if(limit && currentTotal >= limit * 0.9){
+        alert("⚠ You're close to exceeding your limit!");
+      }
+
+      document.getElementById("amount").value = "";
+      document.getElementById("date").value = "";
+      document.getElementById("description").value = "";
+    }
+
+    /* ============================
+          MONTH CHANGE HANDLING
+    ===============================*/
+    function setNewLimit() {
+      document.getElementById('monthChangeModal').style.display = 'none';
+      const pendingExpense = JSON.parse(localStorage.getItem('pendingExpense'));
+      const newMonthKey = getMonthName(pendingExpense.date);
+      
+      // Show limit change modal
+      const monthlyLimits = getObj("monthlyLimits");
+      const currentLimit = monthlyLimits[newMonthKey] || getObj("monthlyLimit") || 0;
+      document.getElementById('currentLimitDisplay').textContent = currentLimit;
+      document.getElementById('changeLimitModal').style.display = 'flex';
+      
+      // Store the new month key
+      localStorage.setItem('pendingMonthKey', newMonthKey);
+    }
+
+    function useOldLimit() {
+      document.getElementById('monthChangeModal').style.display = 'none';
+      const pendingExpense = JSON.parse(localStorage.getItem('pendingExpense'));
+      const newMonthKey = getMonthName(pendingExpense.date);
+      
+      // Update current month
+      setObj("currentMonthKey", newMonthKey);
+      
+      // Use the old limit for the new month
+      const monthlyLimits = getObj("monthlyLimits");
+      const oldLimit = getObj("monthlyLimit") || 0;
+      monthlyLimits[newMonthKey] = oldLimit;
+      setObj("monthlyLimits", monthlyLimits);
+      
+      // Save the expense
+      saveExpense(pendingExpense, newMonthKey);
+      
+      // Update the limit display
+      updateLimitDisplay();
+      
+      // Clear temporary storage
+      localStorage.removeItem('pendingExpense');
+    }
+
+    function updateLimit() {
+      const newLimit = Number(document.getElementById('newLimitInput').value);
+      if(!newLimit || newLimit < 1){
+        alert("Please enter a valid monthly limit.");
+        return;
+      }
+      
+      document.getElementById('changeLimitModal').style.display = 'none';
+      
+      // Check if this is for a new month or current month
+      const pendingMonthKey = localStorage.getItem('pendingMonthKey');
+      
+      if (pendingMonthKey) {
+        // This is for a new month
+        const pendingExpense = JSON.parse(localStorage.getItem('pendingExpense'));
+        const newMonthKey = pendingMonthKey;
+        
+        // Update current month
+        setObj("currentMonthKey", newMonthKey);
+        
+        // Set the new limit for the month
+        const monthlyLimits = getObj("monthlyLimits");
+        monthlyLimits[newMonthKey] = newLimit;
+        setObj("monthlyLimits", monthlyLimits);
+        setObj("monthlyLimit", newLimit);
+        
+        // Save the expense
+        saveExpense(pendingExpense, newMonthKey);
+        
+        // Update the limit display
+        updateLimitDisplay();
+        
+        // Clear temporary storage
+        localStorage.removeItem('pendingExpense');
+        localStorage.removeItem('pendingMonthKey');
+      } else {
+        // This is for the current month
+        const currentMonthKey = getObj("currentMonthKey");
+        const monthlyLimits = getObj("monthlyLimits");
+        monthlyLimits[currentMonthKey] = newLimit;
+        setObj("monthlyLimits", monthlyLimits);
+        setObj("monthlyLimit", newLimit);
+        
+        // Update the display
+        updateLimitDisplay();
+        updateSuggestions();
+        
+        alert("✅ Monthly limit updated successfully!");
+      }
+    }
+
+    function changeLimit() {
+      const currentMonthKey = getObj("currentMonthKey");
+      const monthlyLimits = getObj("monthlyLimits");
+      const currentLimit = monthlyLimits[currentMonthKey] || getObj("monthlyLimit") || 0;
+      
+      document.getElementById('currentLimitDisplay').textContent = currentLimit;
+      document.getElementById('newLimitInput').value = ''; // Clear previous input
+      document.getElementById('changeLimitModal').style.display = 'flex';
+      
+      // Clear any pending month key to indicate this is for current month
+      localStorage.removeItem('pendingMonthKey');
+    }
+
+    function closeChangeLimitModal() {
+      document.getElementById('changeLimitModal').style.display = 'none';
+      // Clear pending data when modal is closed
+      localStorage.removeItem('pendingMonthKey');
+    }
+
+    /* ============================
+          POPULATE DASHBOARD TABLES
+    ===============================*/
+    function populateFromStorage(){
+      const monthlyExpenses = getObj("monthlyExpenses");
+      const monthlyTotals = getObj("monthlyTotals");
+      const currentMonthKey = getObj("currentMonthKey");
+      const monthlyLimits = getObj("monthlyLimits");
+
+      /* --- DAILY --- */
+      const tbody = document.getElementById("expenseTable");
+      tbody.innerHTML = "";
+
+      let total = 0;
+      
+      // Get current month expenses
+      const currentMonthExpenses = monthlyExpenses[currentMonthKey] || [];
+      
+      // Group expenses by date for display
+      const groupedExpenses = {};
+      
+      currentMonthExpenses.forEach(e => {
+        if (!groupedExpenses[e.date]) {
+          groupedExpenses[e.date] = [];
+        }
+        groupedExpenses[e.date].push(e);
+      });
+
+      // Display expenses with dates shown only once per group
+      Object.keys(groupedExpenses).forEach(date => {
+        const expensesForDate = groupedExpenses[date];
+        const formattedDate = formatDate(date);
+        
+        expensesForDate.forEach((e, index) => {
+          total += e.amount;
+          tbody.innerHTML += `
+            <tr>
+              <td>${index === 0 ? formattedDate : ''}</td>
+              <td>${e.category}</td>
+              <td>${e.currency} ${e.expression}</td>
+              <td>${e.currency} ${e.amount}</td>
+              <td>${e.desc}</td>
+            </tr>`;
+        });
+      });
+
+      document.getElementById("monthTotal").textContent = total;
+
+      /* --- CATEGORY SUMMARY --- */
+      const catTotals = {};
+      currentMonthExpenses.forEach(e => {
+        catTotals[e.category] = (catTotals[e.category] || 0) + e.amount;
+      });
+      
+      const cBody = document.getElementById("categoryTable");
+      cBody.innerHTML = "";
+
+      Object.keys(catTotals).forEach(cat=>{
+        cBody.innerHTML += `<tr><td>${cat}</td><td>${catTotals[cat]}</td></tr>`;
+      });
+
+      /* --- MONTHLY SUMMARY (HISTORY) --- */
+      const mBody = document.getElementById("monthTable");
+      mBody.innerHTML = "";
+
+      Object.keys(monthlyTotals).forEach(month=>{
+        const limit = monthlyLimits[month] || getObj("monthlyLimit") || 0;
+        const status = monthlyTotals[month] > limit
+            ? "Exceeded ❌"
+            : "Within Limit ✔";
+
+        mBody.innerHTML += `
+          <tr>
+            <td>${month}</td>
+            <td>${monthlyTotals[month]}</td>
+            <td>${status}</td>
+          </tr>`;
+      });
+    }
+
+    /* ============================
+          SMART SUGGESTIONS
+    ===============================*/
+    function updateSuggestions() {
+      const monthlyExpenses = getObj("monthlyExpenses");
+      const currentMonthKey = getObj("currentMonthKey");
+      const monthlyLimits = getObj("monthlyLimits");
+      const limit = monthlyLimits[currentMonthKey] || getObj("monthlyLimit") || 0;
+      
+      // Calculate current month total
+      const currentMonthExpenses = monthlyExpenses[currentMonthKey] || [];
+      const currentTotal = currentMonthExpenses.reduce((a,c)=>a+c.amount,0);
+      
+      const suggestionBox = document.getElementById("suggestionBox");
+      
+      if (limit === 0) {
+        suggestionBox.innerHTML = "Set a monthly limit to get personalized suggestions!";
+        return;
+      }
+      
+      const remaining = limit - currentTotal;
+      const percentage = (currentTotal / limit) * 100;
+      
+      if (percentage >= 100) {
+        suggestionBox.innerHTML = "❌ You've exceeded your monthly limit! Consider cutting back on non-essential expenses.";
+      } else if (percentage >= 90) {
+        suggestionBox.innerHTML = "⚠️ You're close to your limit! Try to limit discretionary spending this month.";
+      } else if (percentage >= 75) {
+        suggestionBox.innerHTML = "📊 You've used " + Math.round(percentage) + "% of your budget. Watch your spending pace.";
+      } else {
+        suggestionBox.innerHTML = "✅ You're doing well! " + Math.round(percentage) + "% of budget used. " + 
+          remaining + " remaining for the month.";
+      }
+    }
+
+    /* ============================
+              GRAPHS - FIXED!
+    ===============================*/
+    // Color palette for categories
+    const categoryColors = {
+      'Food': '#B68973',
+      'Travel': '#D7A98C', 
+      'Shopping': '#F8DCC8',
+      'Bills': '#C8A88E',
+      'Other': '#EBD0BC'
+    };
+
+    // Extended color palette for multiple datasets
+    const extendedColors = [
+      '#B68973', '#D7A98C', '#F8DCC8', '#C8A88E', '#EBD0BC',
+      '#A6765A', '#C4977A', '#E8C8A8', '#B89777', '#DBC0A0',
+      '#95684A', '#B38568', '#D8B498', '#A88668', '#C9B088'
+    ];
+
+    function populateMonthFilter() {
+      const monthlyTotals = getObj("monthlyTotals");
+      const monthFilter = document.getElementById('monthFilter');
+      
+      // Clear existing options except "All Months"
+      monthFilter.innerHTML = '<option value="all">All Months</option>';
+      
+      // Add months from monthly totals
+      Object.keys(monthlyTotals).forEach(month => {
+        monthFilter.innerHTML += `<option value="${month}">${month}</option>`;
+      });
+    }
+
+    function renderCharts(){
+      const mode = document.getElementById("chartView").value;
+      const ctx = document.getElementById("theChart");
+
+      // Show/hide month filter based on chart type
+      const monthFilterContainer = document.getElementById('monthFilterContainer');
+      if (mode === 'category') {
+        monthFilterContainer.style.display = 'flex';
+      } else {
+        monthFilterContainer.style.display = 'none';
+      }
+
+      if(window.myChart) window.myChart.destroy();
+
+      const monthlyExpenses = getObj("monthlyExpenses");
+      const monthTotals = getObj("monthlyTotals");
+      const currentMonthKey = getObj("currentMonthKey");
+
+      let labels = [], datasets = [], type="", title="";
+
+      console.log("Monthly Expenses:", monthlyExpenses);
+      console.log("Monthly Totals:", monthTotals);
+
+      if(mode === "daily"){
+        type = "line";
+        title = "Daily Expenses (Current Month)";
+        const map = {};
+
+        // Get current month expenses
+        const currentMonthExpenses = monthlyExpenses[currentMonthKey] || [];
+
+        currentMonthExpenses.forEach(e=> {
+          const formattedDate = formatDate(e.date);
+          map[formattedDate] = (map[formattedDate] || 0) + e.amount;
+        });
+
+        labels = Object.keys(map).sort();
+        const data = labels.map(l => map[l]);
+        
+        console.log("Daily Chart - Labels:", labels);
+        console.log("Daily Chart - Data:", data);
+
+        datasets = [{
+          label: 'Daily Total',
+          data: data,
+          backgroundColor: extendedColors[0],
+          borderColor: '#A6765A',
+          borderWidth: 2,
+          fill: false
+        }];
+      }
+
+      if(mode === "monthly"){
+        type = "bar";
+        title = "Monthly Summary";
+
+        labels = Object.keys(monthTotals).sort();
+        
+        // Create a single dataset with total monthly expenses
+        const monthlyData = labels.map(month => monthTotals[month]);
+        
+        console.log("Monthly Chart - Labels:", labels);
+        console.log("Monthly Chart - Data:", monthlyData);
+
+        datasets = [{
+          label: 'Total Monthly Expenses',
+          data: monthlyData,
+          backgroundColor: extendedColors.slice(0, labels.length),
+          borderColor: '#A6765A',
+          borderWidth: 1
+        }];
+      }
+
+      if(mode === "category"){
+        type = "pie";
+        title = "Category Breakdown";
+        
+        const selectedMonth = document.getElementById('monthFilter').value;
+        let expensesForChart = [];
+        
+        if (selectedMonth !== 'all') {
+          // Get expenses for selected month
+          expensesForChart = monthlyExpenses[selectedMonth] || [];
+          title = `Category Breakdown - ${selectedMonth}`;
+        } else {
+          // Get all expenses from all months
+          Object.values(monthlyExpenses).forEach(monthExpenses => {
+            if (monthExpenses && monthExpenses.length > 0) {
+              expensesForChart = expensesForChart.concat(monthExpenses);
+            }
+          });
+        }
+        
+        // Calculate category totals for filtered expenses
+        const categoryTotalsFiltered = {};
+        expensesForChart.forEach(expense => {
+          categoryTotalsFiltered[expense.category] = 
+            (categoryTotalsFiltered[expense.category] || 0) + expense.amount;
+        });
+        
+        labels = Object.keys(categoryTotalsFiltered);
+        const data = labels.map(label => categoryTotalsFiltered[label]);
+        
+        console.log("Category Chart - Labels:", labels);
+        console.log("Category Chart - Data:", data);
+
+        datasets = [{
+          data: data,
+          backgroundColor: labels.map(label => categoryColors[label] || extendedColors[0]),
+          borderColor: '#A6765A',
+          borderWidth: 2
+        }];
+      }
+
+      // Check if we have data to display
+      if (labels.length === 0 || datasets[0].data.length === 0 || datasets[0].data.every(val => val === 0)) {
+        ctx.getContext('2d').clearRect(0, 0, ctx.width, ctx.height);
+        ctx.getContext('2d').font = '16px Arial';
+        ctx.getContext('2d').fillText('No data available for this chart', 10, 50);
+        return;
+      }
+
+      try {
+        window.myChart = new Chart(ctx, {
+          type: type,
+          data: {
+            labels: labels,
+            datasets: datasets
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              title: {
+                display: true,
+                text: title,
+                font: {
+                  size: 16
+                }
+              },
+              legend: {
+                display: type === 'pie' || mode === 'monthly',
+                position: 'bottom'
+              }
+            },
+            scales: type !== "pie" ? { 
+              y: { 
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Amount'
+                }
+              },
+              x: {
+                title: {
+                  display: true,
+                  text: mode === 'monthly' ? 'Months' : 'Dates'
+                }
+              }
+            } : {}
+          }
+        });
+      } catch (error) {
+        console.error("Chart rendering error:", error);
+        ctx.getContext('2d').clearRect(0, 0, ctx.width, ctx.height);
+        ctx.getContext('2d').font = '16px Arial';
+        ctx.getContext('2d').fillText('Error rendering chart', 10, 50);
+      }
+    }
+
+    // Initialize the app
+    window.addEventListener('DOMContentLoaded', function() {
+      // Check if user is logged in
+      const user = localStorage.getItem('trackerUser');
+      if (user) {
+        showPage('dashboardPage');
+      } else {
+        showPage('loginPage');
+      }
+      
+      // Set today's date as default in dd/mm/yyyy format for display
+      const today = new Date();
+      const formattedToday = today.toISOString().split('T')[0];
+      document.getElementById('date').value = formattedToday;
+    });
+  </script>
+</body>
+</html>
